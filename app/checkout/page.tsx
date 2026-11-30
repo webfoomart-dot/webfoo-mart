@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { ArrowLeft, User, MapPin, Banknote, CheckCircle, Package, FileText, Plus, Truck, ChevronDown } from "lucide-react"
+import { ArrowLeft, User, MapPin, Banknote, CheckCircle, Package, FileText, Plus, Truck, ChevronDown, Loader2 } from "lucide-react"
 
 import { useAppStore } from "@/lib/store"
 import { Header } from "@/components/header"
@@ -15,6 +15,12 @@ import { Card, CardContent } from "@/components/ui/card"
 
 // 🔥 NAYA SECURE SERVER ACTION IMPORT KIYA 🔥
 import { sendTelegramAlertAction } from "@/app/actions/telegram"
+
+const PROCESSING_STEPS = [
+  "LOCKING YOUR ITEMS...",
+  "SENDING TO WEBFOO KITCHEN...",
+  "CONFIRMING YOUR ORDER..."
+]
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -37,6 +43,11 @@ export default function CheckoutPage() {
   const [selectedZoneId, setSelectedZoneId] = React.useState<string>('')
   const [isZoneDropdownOpen, setIsZoneDropdownOpen] = React.useState(false) 
   
+  // 🔥 DOUBLE-CLICK LOCK & PROCESSING OVERLAY STATES 🔥
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [processingStep, setProcessingStep] = React.useState(0)
+  const submitLockRef = React.useRef(false)
+
   const [isSuccess, setIsSuccess] = React.useState(false)
   const [placedOrderDetails, setPlacedOrderDetails] = React.useState<any>(null)
 
@@ -129,13 +140,15 @@ export default function CheckoutPage() {
 
   React.useEffect(() => {
     if (isMounted) {
-      // 🔥 LOGIN WALA REDIRECT HATA DIYA TAAKI GUEST ALLOW HO SAKE 🔥
-      if (cart.length === 0 && !isSuccess) router.push('/cart')
+      if (cart.length === 0 && !isSuccess && !isSubmitting) router.push('/cart')
     }
-  }, [cart, isSuccess, isMounted, router])
+  }, [cart, isSuccess, isSubmitting, isMounted, router])
 
   const handleConfirmOrder = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Instant lock: prevents multiple clicks even before React re-renders
+    if (submitLockRef.current || isSubmitting) return
 
     // Determine customer details
     const finalName = user ? user.name : guestName.trim()
@@ -158,6 +171,14 @@ export default function CheckoutPage() {
       return
     }
 
+    // Activate lock & start 2.6 sec visual hold overlay
+    submitLockRef.current = true
+    setIsSubmitting(true)
+    setProcessingStep(0)
+
+    const t1 = setTimeout(() => setProcessingStep(1), 900)
+    const t2 = setTimeout(() => setProcessingStep(2), 1800)
+
     const selectedZoneName = activeZones.find((z: any) => String(z.id) === String(selectedZoneId))?.areaName || 'Local'
     const fullLandmark = `[Zone: ${selectedZoneName}] ${finalAddress} ${specialNote.trim() !== '' ? `| Note: ${specialNote}` : ''}`
 
@@ -171,33 +192,93 @@ export default function CheckoutPage() {
     }
     setPlacedOrderDetails(orderSnapshot)
 
-    addOrder({
-      customer: finalName,
-      phone: finalPhone,
-      items: cart,
-      amount: finalTotal,
-      subtotal: totalAmount,
-      discount: discountAmt,
-      promoCode: appliedPromo ? appliedPromo.code : null,
-      status: 'Pending',
-      time: new Date().toLocaleTimeString(),
-      landmark: fullLandmark
-    })
+    try {
+      const minHoldPromise = new Promise((resolve) => setTimeout(resolve, 2600))
 
-    // 🔥 BACKEND ACTION KO CALL KIYA GUEST/USER KI DETAILS KE SATH 🔥
-    await sendTelegramAlertAction(finalTotal, fullLandmark, finalPhone, finalName, cart);
+      addOrder({
+        customer: finalName,
+        phone: finalPhone,
+        items: cart,
+        amount: finalTotal,
+        subtotal: totalAmount,
+        discount: discountAmt,
+        promoCode: appliedPromo ? appliedPromo.code : null,
+        status: 'Pending',
+        time: new Date().toLocaleTimeString(),
+        landmark: fullLandmark
+      })
 
-    cart.forEach((item: any) => removeFromCart(item.id))
-    localStorage.removeItem('webfoo_applied_promo')
-    setIsSuccess(true)
+      // Wait for both Telegram alert and minimum 2.6s animation hold
+      await Promise.all([
+        sendTelegramAlertAction(finalTotal, fullLandmark, finalPhone, finalName, cart),
+        minHoldPromise
+      ])
+
+      clearTimeout(t1)
+      clearTimeout(t2)
+
+      cart.forEach((item: any) => removeFromCart(item.id))
+      localStorage.removeItem('webfoo_applied_promo')
+      setIsSubmitting(false)
+      setIsSuccess(true)
+    } catch (err) {
+      clearTimeout(t1)
+      clearTimeout(t2)
+      submitLockRef.current = false
+      setIsSubmitting(false)
+      alert("Something went wrong placing your order. Please try again.")
+    }
   }
 
-  // 🔥 SIRF MOUNT CHECK KIYA HAI (USER BLOCK HATA DIYA TAAKI FORM DIKHE) 🔥
   if (!isMounted) return null
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-background text-foreground font-sans transition-colors duration-300 relative">
       <Header />
+
+      {/* 🔥 FULL-SCREEN PROCESSING OVERLAY (PREVENTS DUPLICATE ORDERS) 🔥 */}
+      <AnimatePresence>
+        {isSubmitting && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-background/95 dark:bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center px-6 text-center"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              className="relative flex items-center justify-center mb-8"
+            >
+              <div className="w-24 h-24 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+              <span className="absolute text-3xl animate-bounce">🛵</span>
+            </motion.div>
+
+            <p className="text-[10px] font-black text-secondary uppercase tracking-[0.35em] mb-2">
+              PLEASE DO NOT PRESS BACK OR REFRESH
+            </p>
+            <motion.h2
+              key={processingStep}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-2xl md:text-3xl font-black uppercase tracking-tighter text-foreground mb-6"
+            >
+              {PROCESSING_STEPS[processingStep]}
+            </motion.h2>
+
+            <div className="flex items-center gap-2.5">
+              {PROCESSING_STEPS.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    idx <= processingStep ? 'w-8 bg-primary' : 'w-2 bg-muted-foreground/30'
+                  }`}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <main className="container mx-auto pb-40 pt-24 px-4 max-w-2xl">
         {!isSuccess ? (
@@ -351,7 +432,19 @@ export default function CheckoutPage() {
                 {deliveryFee > 0 && <div className="flex justify-between items-center px-2 font-bold uppercase tracking-widest text-[10px] text-primary"><span>Delivery Fee</span><span className="text-sm font-mono">+₹{deliveryFee}</span></div>}
 
                 <div className="flex justify-between items-center pb-2 px-2 pt-4 border-t border-border"><span className="text-foreground font-black uppercase tracking-tighter text-xl">Final Total</span><span className="text-3xl font-black text-primary font-mono shadow-[0_0_20px_rgba(0,139,139,0.2)] dark:shadow-[0_0_20px_rgba(0,255,255,0.2)]">₹{finalTotal}</span></div>
-                <Button type="submit" className="w-full h-16 rounded-2xl bg-primary text-primary-foreground dark:text-black font-black text-xl hover:bg-primary/90 shadow-[0_0_20px_rgba(0,139,139,0.4)] dark:shadow-[0_0_20px_rgba(0,255,255,0.4)] transition-all uppercase tracking-tighter mt-4">CONFIRM ORDER</Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full h-16 rounded-2xl bg-primary text-primary-foreground dark:text-black font-black text-xl hover:bg-primary/90 shadow-[0_0_20px_rgba(0,139,139,0.4)] dark:shadow-[0_0_20px_rgba(0,255,255,0.4)] transition-all uppercase tracking-tighter mt-4 disabled:opacity-60"
+                >
+                  {isSubmitting ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-6 h-6 animate-spin" /> ACCEPTING ORDER...
+                    </span>
+                  ) : (
+                    "CONFIRM ORDER"
+                  )}
+                </Button>
               </div>
             </form>
           </motion.div>
