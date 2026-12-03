@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 
 import { Header } from "@/components/header"
 import { BottomNav } from "@/components/bottom-nav"
+import { KitchenTimerBanner } from "@/components/kitchen-timer-banner"
 
 // 🔥 ZOMATO STYLE CUSTOM ANIMATED ICON 🔥
 const PreparingIcon = ({ className }: { className?: string }) => (
@@ -265,6 +266,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-theme-accent/30 pb-32 pt-24 relative transition-colors duration-300">
       <Header />
+      <KitchenTimerBanner />
 
       <main className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
         <AnimatePresence mode="wait">
