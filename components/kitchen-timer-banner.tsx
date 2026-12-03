@@ -42,13 +42,60 @@ export function useKitchenStatus() {
   return status
 }
 
-function AnimatedClockMascot() {
+const EMOTES = [
+  {
+    id: "watch",
+    badge: "⏰ Checking Time...",
+    line: '"Abhi 4 nahi baje! Thoda wait karo, tab tak menu explore karo!"'
+  },
+  {
+    id: "wave",
+    badge: "👋 Hey Foodie!",
+    line: '"Welcome to WebFoo Mart! 4:00 PM se orders start honge!"'
+  },
+  {
+    id: "tap",
+    badge: "🦶 Waiting Mode...",
+    line: '"Kitchen ready ho raha hai! Apni favourite items cart mein add kar lo!"'
+  },
+  {
+    id: "jump",
+    badge: "✨ Excited!",
+    line: '"Bas 4:00 PM bajte hi order confirm kar dena — superfast delivery!"'
+  }
+]
+
+function AnimatedClockMascot({ emoteIndex }: { emoteIndex: number }) {
+  const currentEmote = EMOTES[emoteIndex].id
+
   return (
     <motion.div
-      animate={{ y: [0, -8, 0] }}
-      transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-      className="relative w-36 h-40 mx-auto select-none drop-shadow-[0_12px_25px_rgba(255,140,0,0.45)]"
+      animate={
+        currentEmote === "jump"
+          ? { y: [0, -18, 0, -12, 0], scale: [1, 1.05, 0.97, 1.03, 1] }
+          : currentEmote === "tap"
+          ? { rotate: [-3, 3, -3, 3, 0], y: [0, -3, 0] }
+          : { y: [0, -6, 0] }
+      }
+      transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+      className="relative w-40 h-44 mx-auto select-none drop-shadow-[0_14px_28px_rgba(255,140,0,0.55)]"
     >
+      {/* Floating Sparkle Particles around Mascot */}
+      <motion.div
+        animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8], y: [0, -6, 0] }}
+        transition={{ duration: 1.6, repeat: Infinity }}
+        className="absolute -top-1 left-2 text-amber-300 text-sm font-black pointer-events-none"
+      >
+        ✦
+      </motion.div>
+      <motion.div
+        animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.25, 0.8], y: [0, -8, 0] }}
+        transition={{ duration: 2.1, repeat: Infinity, delay: 0.5 }}
+        className="absolute top-3 right-1 text-orange-300 text-base font-black pointer-events-none"
+      >
+        ✦
+      </motion.div>
+
       <svg viewBox="0 0 220 250" className="w-full h-full overflow-visible">
         {/* Left Leg & Orange Shoe */}
         <g>
@@ -63,10 +110,18 @@ function AnimatedClockMascot() {
           <path d="M76 221 L82 221 M75 225 L81 225" stroke="#111111" strokeWidth="2.5" strokeLinecap="round" />
         </g>
 
-        {/* Right Leg & Tapping Orange Shoe */}
+        {/* Right Leg & Fast Impatient Tapping Shoe */}
         <motion.g
-          animate={{ rotate: [0, -8, 0] }}
-          transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
+          animate={
+            currentEmote === "tap"
+              ? { rotate: [0, -18, 0, -18, 0] }
+              : { rotate: [0, -8, 0] }
+          }
+          transition={{
+            duration: currentEmote === "tap" ? 0.55 : 1.1,
+            repeat: Infinity,
+            ease: "easeInOut"
+          }}
           style={{ transformOrigin: "128px 215px" }}
         >
           <line x1="128" y1="175" x2="128" y2="215" stroke="#111111" strokeWidth="6" strokeLinecap="round" />
@@ -80,34 +135,43 @@ function AnimatedClockMascot() {
           <path d="M138 221 L144 221 M139 225 L145 225" stroke="#111111" strokeWidth="2.5" strokeLinecap="round" />
         </motion.g>
 
-        {/* Left Arm & Gloved Hand (Waving / Pointing at Watch) */}
+        {/* Left Arm & Gloved Hand — Emote Reactive (Wave / Watch Check / Cheer) */}
         <motion.g
-          animate={{ rotate: [0, -14, 6, -10, 0] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-          style={{ transformOrigin: "45px 115px" }}
+          animate={
+            currentEmote === "wave"
+              ? { rotate: [25, 65, 25, 65, 25] }
+              : currentEmote === "jump"
+              ? { rotate: [45, 70, 45] }
+              : currentEmote === "watch"
+              ? { rotate: [-12, 4, -12] }
+              : { rotate: [0, -8, 0] }
+          }
+          transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "45px 112px" }}
         >
           <path
-            d="M44 112 Q18 122 36 136"
+            d="M44 112 Q16 120 35 135"
             fill="none"
             stroke="#FF8C00"
             strokeWidth="11"
             strokeLinecap="round"
           />
-          <path
-            d="M44 112 Q18 122 36 136"
-            fill="none"
-            stroke="#111111"
-            strokeWidth="15"
-            strokeLinecap="round"
-            opacity="0.15"
-          />
-          {/* White Cartoon Glove */}
-          <ellipse cx="44" cy="136" rx="13" ry="10" fill="#E6F2FF" stroke="#111111" strokeWidth="3" />
-          <path d="M38 133 Q44 130 50 134 M39 138 Q45 136 49 139" stroke="#111111" strokeWidth="2" fill="none" />
+          <ellipse cx="43" cy="135" rx="13" ry="10" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+          <path d="M37 132 Q43 129 49 133 M38 137 Q44 135 48 138" stroke="#111111" strokeWidth="2" fill="none" />
         </motion.g>
 
-        {/* Right Arm on Hip */}
-        <g>
+        {/* Right Arm — Hip Pose or Cheering Up */}
+        <motion.g
+          animate={
+            currentEmote === "jump"
+              ? { rotate: [-45, -70, -45] }
+              : currentEmote === "tap"
+              ? { rotate: [0, 6, 0] }
+              : { rotate: [0, 0, 0] }
+          }
+          transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "175px 112px" }}
+        >
           <path
             d="M176 112 Q204 124 184 142"
             fill="none"
@@ -115,12 +179,12 @@ function AnimatedClockMascot() {
             strokeWidth="11"
             strokeLinecap="round"
           />
-          <ellipse cx="179" cy="144" rx="12" ry="10" fill="#E6F2FF" stroke="#111111" strokeWidth="3" />
-        </g>
+          <ellipse cx="179" cy="144" rx="12" ry="10" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+        </motion.g>
 
         {/* Main Orange Clock Body */}
         <circle cx="110" cy="105" r="74" fill="#FF8C00" stroke="#111111" strokeWidth="5" />
-        <circle cx="110" cy="105" r="67" fill="none" stroke="#FFA726" strokeWidth="3" />
+        <circle cx="110" cy="105" r="67" fill="none" stroke="#FFB74D" strokeWidth="3" />
 
         {/* Clock Hour Ticks */}
         <line x1="110" y1="38" x2="110" y2="50" stroke="#111111" strokeWidth="4" strokeLinecap="round" />
@@ -132,42 +196,74 @@ function AnimatedClockMascot() {
         <line x1="63" y1="152" x2="70" y2="145" stroke="#111111" strokeWidth="3" strokeLinecap="round" />
         <line x1="157" y1="152" x2="150" y2="145" stroke="#111111" strokeWidth="3" strokeLinecap="round" />
 
-        {/* Left Eye with Blink Animation */}
+        {/* Left Eye with Blink + Pupil Look-Around */}
         <motion.g
           animate={{ scaleY: [1, 1, 0.08, 1, 1] }}
-          transition={{ duration: 3.5, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity }}
+          transition={{ duration: 3.2, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity }}
           style={{ transformOrigin: "84px 96px" }}
         >
-          {/* Eyelashes */}
           <path d="M72 74 L68 66 M80 71 L79 62 M89 72 L91 63 M96 75 L100 68" stroke="#111111" strokeWidth="2.5" strokeLinecap="round" />
-          <ellipse cx="84" cy="96" rx="17" ry="23" fill="#E6F2FF" stroke="#111111" strokeWidth="3" />
-          <ellipse cx="87" cy="97" rx="8" ry="13" fill="#111111" />
-          <circle cx="84" cy="91" r="2.5" fill="#FFFFFF" />
+          <ellipse cx="84" cy="96" rx="17" ry="23" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+          <motion.g
+            animate={
+              currentEmote === "watch"
+                ? { x: [-4, -4, 0] }
+                : currentEmote === "tap"
+                ? { y: [-3, 0, -3] }
+                : { x: [0, 3, -2, 0] }
+            }
+            transition={{ duration: 1.8, repeat: Infinity }}
+          >
+            <ellipse cx="87" cy="97" rx="8" ry="13" fill="#111111" />
+            <circle cx="84" cy="91" r="2.8" fill="#FFFFFF" />
+          </motion.g>
         </motion.g>
 
-        {/* Right Eye with Blink Animation */}
+        {/* Right Eye with Blink + Pupil Look-Around */}
         <motion.g
           animate={{ scaleY: [1, 1, 0.08, 1, 1] }}
-          transition={{ duration: 3.5, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity }}
+          transition={{ duration: 3.2, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity }}
           style={{ transformOrigin: "136px 96px" }}
         >
-          {/* Eyelashes */}
           <path d="M124 75 L120 68 M131 72 L129 63 M140 71 L141 62 M148 74 L152 66" stroke="#111111" strokeWidth="2.5" strokeLinecap="round" />
-          <ellipse cx="136" cy="96" rx="17" ry="23" fill="#E6F2FF" stroke="#111111" strokeWidth="3" />
-          <ellipse cx="133" cy="97" rx="8" ry="13" fill="#111111" />
-          <circle cx="130" cy="91" r="2.5" fill="#FFFFFF" />
+          <ellipse cx="136" cy="96" rx="17" ry="23" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
+          <motion.g
+            animate={
+              currentEmote === "watch"
+                ? { x: [-4, -4, 0] }
+                : currentEmote === "tap"
+                ? { y: [-3, 0, -3] }
+                : { x: [0, 3, -2, 0] }
+            }
+            transition={{ duration: 1.8, repeat: Infinity }}
+          >
+            <ellipse cx="133" cy="97" rx="8" ry="13" fill="#111111" />
+            <circle cx="130" cy="91" r="2.8" fill="#FFFFFF" />
+          </motion.g>
         </motion.g>
 
-        {/* Friendly Smile */}
-        <path
-          d="M95 132 Q110 142 125 132"
-          fill="none"
-          stroke="#111111"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
+        {/* Expressive Mouth (Talks / Smiles / Open Happy) */}
+        {currentEmote === "jump" || currentEmote === "wave" ? (
+          <motion.path
+            d="M94 131 Q110 148 126 131 Z"
+            fill="#7F1D1D"
+            stroke="#111111"
+            strokeWidth="3"
+            animate={{ scaleY: [0.85, 1.15, 0.85] }}
+            transition={{ duration: 0.45, repeat: Infinity }}
+            style={{ transformOrigin: "110px 135px" }}
+          />
+        ) : (
+          <path
+            d="M95 132 Q110 143 125 132"
+            fill="none"
+            stroke="#111111"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+        )}
 
-        {/* Animated Clock Hands (Pointing toward 4 o'clock) */}
+        {/* Animated Clock Hands */}
         <motion.line
           x1="110"
           y1="105"
@@ -177,7 +273,7 @@ function AnimatedClockMascot() {
           strokeWidth="4.5"
           strokeLinecap="round"
           animate={{ rotate: [0, 360] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+          transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
           style={{ transformOrigin: "110px 105px" }}
         />
         <line
@@ -198,77 +294,98 @@ function AnimatedClockMascot() {
 export function KitchenTimerBanner() {
   const { isOpen, timeLeft } = useKitchenStatus()
   const [isPopupOpen, setIsPopupOpen] = React.useState(true)
+  const [emoteIndex, setEmoteIndex] = React.useState(0)
+
+  // Cycle Miss Minutes emotes every 2.8 seconds
+  React.useEffect(() => {
+    if (isOpen || !isPopupOpen) return
+    const emoteTimer = setInterval(() => {
+      setEmoteIndex((prev) => (prev + 1) % EMOTES.length)
+    }, 2800)
+    return () => clearInterval(emoteTimer)
+  }, [isOpen, isPopupOpen])
 
   if (isOpen) return null
 
   return (
     <>
-      {/* 1. Top Slim Ticker Bar (Always visible before 4 PM) */}
-      <div className="w-full bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 border-b border-orange-500/40 backdrop-blur-md px-4 py-2 text-center">
-        <div className="container mx-auto flex flex-wrap items-center justify-center gap-2 text-xs font-black uppercase tracking-wider">
-          <span className="flex items-center gap-1.5 text-orange-500">
-            <Clock className="w-3.5 h-3.5 animate-spin" />
+      {/* 1. Top Slim Ticker Bar — High Contrast Pure White Text */}
+      <div className="w-full bg-zinc-950/95 border-b border-orange-500/50 backdrop-blur-md px-4 py-2.5 text-center shadow-md">
+        <div className="container mx-auto flex flex-wrap items-center justify-center gap-2 text-xs font-black uppercase tracking-wider text-white">
+          <span className="flex items-center gap-1.5 text-white">
+            <Clock className="w-3.5 h-3.5 text-orange-400 animate-spin" />
             Orders Start at 4:00 PM
           </span>
-          <span className="font-mono text-primary bg-background/80 dark:bg-black/60 px-2 py-0.5 rounded border border-primary/30">
+          <span className="font-mono text-white bg-orange-500/25 px-2.5 py-0.5 rounded border border-orange-400/50">
             {timeLeft}
           </span>
           <button
             onClick={() => setIsPopupOpen(true)}
-            className="underline text-amber-500 hover:text-amber-400 text-[11px] ml-1"
+            className="underline text-orange-300 hover:text-white text-[11px] ml-1 font-extrabold"
           >
             Show Timer
           </button>
         </div>
       </div>
 
-      {/* 2. Homepage Animated Clock Mascot Modal */}
+      {/* 2. Homepage Animated Miss Minutes Modal — Crisp White Text on Dark Card */}
       <AnimatePresence>
         {isPopupOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.75, y: 30, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.8, y: 20, opacity: 0 }}
               transition={{ type: "spring", stiffness: 260, damping: 20 }}
-              className="relative w-full max-w-sm rounded-3xl bg-card border-2 border-orange-500/50 p-6 text-center shadow-[0_0_50px_rgba(255,140,0,0.3)] overflow-hidden"
+              className="relative w-full max-w-sm rounded-3xl bg-zinc-950 border-2 border-orange-500/60 p-6 text-center text-white shadow-[0_0_60px_rgba(255,140,0,0.35)] overflow-hidden"
             >
               {/* Close Button */}
               <button
                 onClick={() => setIsPopupOpen(false)}
                 aria-label="Close"
-                className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-muted/80 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
 
-              {/* Speech Bubble */}
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="relative bg-orange-500/15 border border-orange-500/40 rounded-2xl px-4 py-3 mb-3"
-              >
-                <p className="text-sm sm:text-base font-black text-foreground leading-snug">
-                  &ldquo;Wait karo <span className="text-orange-500">4:00 PM</span> tak! Tab tak menu explore karo!&rdquo; 🍔✨
-                </p>
-                <div className="w-3 h-3 bg-orange-500/15 border-r border-b border-orange-500/40 rotate-45 mx-auto -mb-4 mt-1.5" />
-              </motion.div>
+              {/* Live Emote Status Pill */}
+              <div className="mb-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-orange-500/20 border border-orange-400/40 text-white text-[11px] font-black uppercase tracking-widest">
+                  {EMOTES[emoteIndex].badge}
+                </span>
+              </div>
 
-              {/* Animated Orange Clock Character */}
-              <AnimatedClockMascot />
+              {/* Dynamic Speech Bubble — Pure White Text */}
+              <div className="relative bg-white/10 border border-orange-400/50 rounded-2xl px-4 py-3 mb-3 min-h-[68px] flex items-center justify-center">
+                <AnimatePresence mode="wait">
+                  <motion.p
+                    key={emoteIndex}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.25 }}
+                    className="text-sm sm:text-base font-black text-white leading-snug drop-shadow-sm"
+                  >
+                    {EMOTES[emoteIndex].line}
+                  </motion.p>
+                </AnimatePresence>
+                <div className="w-3 h-3 bg-zinc-900 border-r border-b border-orange-400/50 rotate-45 mx-auto -bottom-1.5 left-1/2 -translate-x-1/2 absolute" />
+              </div>
 
-              {/* Live Countdown Box */}
-              <div className="mt-3 p-3 rounded-2xl bg-background/90 dark:bg-black/60 border border-border">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">
+              {/* Animated Orange Clock Character with Live Emotes */}
+              <AnimatedClockMascot emoteIndex={emoteIndex} />
+
+              {/* Live Countdown Box — Pure White Text */}
+              <div className="mt-3 p-3.5 rounded-2xl bg-white/5 border border-white/15">
+                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-white/90 mb-1">
                   Kitchen Opens Today At 4:00 PM
                 </p>
-                <p className="text-2xl font-black font-mono text-orange-500 tracking-wider">
+                <p className="text-2xl sm:text-3xl font-black font-mono text-white tracking-wider drop-shadow-[0_0_12px_rgba(255,140,0,0.6)]">
                   {timeLeft}
                 </p>
               </div>
@@ -276,9 +393,9 @@ export function KitchenTimerBanner() {
               {/* Action Button to Dismiss & Browse Menu */}
               <button
                 onClick={() => setIsPopupOpen(false)}
-                className="mt-4 w-full h-12 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-black font-black uppercase tracking-wider text-sm hover:opacity-95 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,140,0,0.4)]"
+                className="mt-4 w-full h-12 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black uppercase tracking-wider text-sm hover:opacity-95 transition-all flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(255,140,0,0.45)] [text-shadow:0_1px_2px_rgba(0,0,0,0.5)]"
               >
-                <Sparkles className="w-4 h-4" /> Explore Menu Now
+                <Sparkles className="w-4 h-4 text-white" /> Explore Menu Now
               </button>
             </motion.div>
           </motion.div>
